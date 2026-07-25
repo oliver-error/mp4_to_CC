@@ -6,8 +6,10 @@ local CCcolorsRGB = {
 }
 io.input("data.CCimg")
 local screenWidth, screenHeight = nil, nil
-local data = io.read()
-local width, height, frameData = data:match("(%d+), (%d+) %[(.*)%]")
+local data = io.read("*a")
+local width, height = data:match("^(%d+), (%d+)")
+width = tonumber(width)
+height = tonumber(height)
 local screen = peripheral.wrap("top")
 local result = {}
 
@@ -24,27 +26,48 @@ else
     print("image size: " .. width .. "x" .. height)
 end
 
-for value, count in frameData:gmatch("(%-?%d+):(%d+)") do
-    value = tonumber(value)
-    count = tonumber(count)
-
-    for i = 1, count do
-        table.insert(result, value)
-    end
-end
-
 print("width =", width)
 print("height =", height)
 print("expected width =", screenWidth)
 print("expected height =", screenHeight)
-print("pixels expected =", width * height)
-print("pixels loaded =", #result)
 
-for y = 1, height do
-    screen.setCursorPos(1, y)
-    for x = 1, width do
-        local pixel = result[(x - 1) * height + y]
-        screen.setTextColor(CCcolorsRGB[pixel + 1])
-        screen.write("O")
+for frameData in data:gmatch("%[(.-)%]") do
+    local result = {}
+
+    -- Decompress RLE data
+    for value, count in frameData:gmatch("(%-?%d+):(%d+)") do
+        value = tonumber(value)
+        count = tonumber(count)
+
+        for i = 1, count do
+            result[#result + 1] = value
+        end
     end
+    -- Sanity check
+    if #result ~= width * height then
+        print("Frame size mismatch!")
+        print("Expected:", width * height)
+        print("Loaded:", #result)
+        break
+    end
+
+    -- Draw frame
+    for x = 1, width do
+        for y = 1, height do
+            -- Matches the compressor:
+            -- for x in range(width):
+            --     for y in range(height):
+            local pixel = result[(x - 1) * height + y]
+
+            -- -1 means unchanged pixel
+            if pixel ~= -1 then
+                screen.setCursorPos(x, y)
+                screen.setTextColor(CCcolorsRGB[pixel + 1])
+                screen.write("O")
+            end
+        end
+    end
+
+    -- Adjust to desired frame rate
+    sleep(0.25)
 end
