@@ -60,7 +60,6 @@ file += str(width) + ", " + str(height) + "\n"
 
 for frame_number in range(math.floor(framesInVideo / 15)):
     mp4FrameToBmp(videoPath, frame_number * 15, framePath)
-    width, height = 164, 81
     frame = Image.open(framePath)
     frame = frame.convert("RGB")
     frame = frame.resize((width, height), Image.Resampling.NEAREST)
