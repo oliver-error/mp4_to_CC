@@ -1,5 +1,6 @@
 
 local drives = { peripheral.find("drive") }
+local table = {}
 local numberOfDrives = #drives
 local emptyIndexDrive = 0
 local fileName = "data.CCimg"
@@ -12,15 +13,23 @@ local width, height = data:match("^(%d+), (%d+)")
 
 print("number of drives: " .. numberOfDrives)
 
-for i = 1, numberOfDrives, 1 do 
-    local driveName = peripheral.getName(drives[i])
+for i = 1, numberOfDrives, 1 do
+    table.insert(table, peripheral.getName(drives[i]))
+end
+
+drives = table
+table.sort(drives)
+
+for i = 1, numberOfDrives, 1 do
+    local driveName = drives[i]
     if disk.hasData(driveName) and not fs.exists(disk.getMountPath(driveName) .. "/size.txt") then
+        print(fs.exists(disk.getMountPath(driveName) .. "/size.txt"))
         emptyIndexDrive = i
         break
     end
 end
 
-emptyDrive = peripheral.getName(drives[emptyIndexDrive])
+emptyDrive = drives[emptyIndexDrive]
 print("free drive: " .. emptyDrive)
 
 local discPath = disk.getMountPath(emptyDrive) .. "/size.txt"
