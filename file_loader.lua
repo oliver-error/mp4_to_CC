@@ -1,6 +1,6 @@
 
 local drives = { peripheral.find("drive") }
-local table = {}
+local temporary = {""}
 local numberOfDrives = #drives
 local emptyIndexDrive = 0
 local fileName = "data.CCimg"
@@ -14,10 +14,10 @@ local width, height = data:match("^(%d+), (%d+)")
 print("number of drives: " .. numberOfDrives)
 
 for i = 1, numberOfDrives, 1 do
-    table.insert(table, peripheral.getName(drives[i]))
+    table.insert(temporary, peripheral.getName(drives[i]))
 end
 
-drives = table
+drives = temporary
 table.sort(drives)
 
 for i = 1, numberOfDrives, 1 do
