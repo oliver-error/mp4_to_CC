@@ -84,7 +84,7 @@ print("expected width =", screenWidth)
 print("expected height =", screenHeight)
 
 for i = 1, numberOfDrives, 1 do
-    if disk.hasData(driveNames[i]) and fs.exists(disk.getMountPath(drives[i]) .. "/size.txt") then
+    if disk.hasData(drives[i]) and fs.exists(disk.getMountPath(drives[i]) .. "/size.txt") then
         while true do
             print("test")
             if fs.exists(disk.getMountPath(drives[i]) .. "/frame" .. loops .. ".CCimg") then
