@@ -4,16 +4,12 @@ import cv2
 from PIL import Image
 
 videoPath = r"C:\Users\tyler\Downloads\data.mp4"
+cap = cv2.VideoCapture(videoPath)
 
 def mp4FrameToBmp(videoPath, frame_number, output_bmp_path):
-    # Open the MP4 video file
-    vidcap = cv2.VideoCapture(videoPath)
+    global cap
     
-    # Set the video position to the exact frame number
-    vidcap.set(cv2.CAP_PROP_POS_FRAMES, frame_number)
-    
-    success, image_array = vidcap.read()
-    vidcap.release()
+    success, image_array = cap.read()
     
     if success:
         # OpenCV uses BGR color format, so we convert it to RGB for Pillow
@@ -28,9 +24,6 @@ def mp4FrameToBmp(videoPath, frame_number, output_bmp_path):
     else:
         print(f"Error: Could not read frame {frame_number}")
 
-# Open the video file
-cap = cv2.VideoCapture(videoPath)
-
 if not cap.isOpened():
     print(f"Error: Could not open video file {videoPath}")
 
@@ -40,7 +33,7 @@ framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 print("Total frames:", framesInVideo)
 
 # Release the file resource
-cap.release()
+
     
 CCcolorsRGB = [
     (240, 240, 240), (242, 178, 51), (229, 127, 216), (153, 178, 242), (222, 222, 108), 
@@ -101,3 +94,5 @@ output_path = r"C:\Users\tyler\Downloads\data.CCimg"
 # Open the file and write the contents
 with open(output_path, "w", encoding="utf-8") as f:
     f.write(file)
+
+cap.release()
