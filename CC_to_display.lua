@@ -1,104 +1,57 @@
+local monitor = peripheral.wrap("top")
+local path = "data.CCimg"
 
 local CCcolorsRGB = {
     colors.white, colors.orange, colors.magenta, colors.lightBlue, colors.yellow,
     colors.lime, colors.pink, colors.gray, colors.lightGray, colors.cyan,
     colors.purple, colors.blue, colors.brown, colors.green, colors.red, colors.black
 }
-io.input("data.CCimg")
-local screenWidth, screenHeight = nil, nil
-local data = io.read("*a")
-local width, height = data:match("^(%d+), (%d+)")
-width = tonumber(width)
-height = tonumber(height)
-local screen = peripheral.wrap("top")
-local result = {}
-local drives = { peripheral.find("drive") }
-local temporary = {""}
-local driveNames = nil
-local numberOfDrives = #drives
+local width, height = monitor.getSize()
+local file = fs.open(path, "rb")
+local size = fs.getSize(path)
 
-local function frameToImg(frameData)
-    local result = {}
+if file then
+    for i = 1, size, 3 do
+        file:seek("set", i) -- read first byte
+        local byte1 = string.byte(file:read(1))
+        file:seek("set", i + 1) -- read second byte
+        local byte2 = string.byte(file:read(1))
+        file:seek("set", i + 2) -- read third byte
+        local byte3 = string.byte(file:read(1))
 
-    -- Decompress RLE data
-    for value, count in frameData:gmatch("(%-?%d+):(%d+)") do
-        value = tonumber(value)
-        count = tonumber(count)
+        -- Extract the upper 4 bits (e.g., 11010010 -> 00001101)
+        local highNybble = bit32.rshift(byte1, 4)
+        
+        -- Extract the lower 4 bits (e.g., 11010010 -> 00000010)
+        local lowNybble = bit32.band(byte1, 0x0F) -- 0x0F is 15 in decimal
 
-        for i = 1, count do
-            result[#result + 1] = value
-        end
-    end
-    -- Sanity check
-    if #result ~= width * height then
-        print("Frame size mismatch!")
-        print("Expected:", width * height)
-        print("Loaded:", #result)
-        return nil
-    end
+        local firstColor = highNybble
+        local secondColor = lowNybble
 
-    -- Draw frame
-    for x = 1, width do
-        for y = 1, height do
-            -- Matches the compressor:
-            -- for x in range(width):
-            --     for y in range(height):
-            local pixel = result[(x - 1) * height + y]
+        local firstColorCount = tonumber(byte2, 2)
+        local secondColorCount = tonumber(byte3, 2)
 
-            -- -1 means unchanged pixel
-            if pixel ~= -1 then
-                screen.setCursorPos(x, y)
-                screen.setTextColor(CCcolorsRGB[pixel + 1])
-                screen.write("O")
+        if firstColor == 0 then
+            monitor.setCursorPos(monitor.getCursorPos()[1] + 1, monitor.getCursorPos()[2])
+        else
+            monitor.setTextColor(CCcolorsRGB[firstColor + 1])
+            for i = 1, firstColorCount do
+                monitor.write("O")
             end
         end
-    end
 
-    -- Adjust to desired frame rate
-    sleep(0.25)
-end
-
-screen.clear()
-screen.setCursorPos(1, 1)
-screen.setTextScale(0.5)
-screenWidth, screenHeight = screen.getSize()
-
-for i = 1, numberOfDrives, 1 do
-    table.insert(temporary, peripheral.getName(drives[i]))
-end
-
-driveNames = temporary
-table.sort(driveNames)
-
-if tonumber(width) == screenWidth and tonumber(height) == screenHeight then
-    print("Dimensions match, proceeding to load image.")
-else
-    print("Warning: Dimensions do not match. Image may not display correctly.")
-    print("your monitors size: " .. screenWidth .. "x" .. screenHeight)
-    print("image size: " .. width .. "x" .. height)
-end
-
-print("width =", width)
-print("height =", height)
-print("expected width =", screenWidth)
-print("expected height =", screenHeight)
-
-for i = 1, numberOfDrives, 1 do
-    if disk.hasData(drives[i]) and fs.exists(disk.getMountPath(drives[i]) .. "/size.txt") then
-        while true do
-            print("test")
-            if fs.exists(disk.getMountPath(drives[i]) .. "/frame" .. loops .. ".CCimg") then
-                io.input(disk.getMountPath(drives[i]) .. "/frame" .. loops .. ".CCimg")
-                print("loading " .. disk.getMountPath(drives[i]) .. "/frame" .. loops .. ".CCimg")
-                data = io.read("*a")
-                frameToImg(data)
-            else
-                break
+        if secondColor == 0 then
+            monitor.setCursorPos(monitor.getCursorPos()[1] + 1, monitor.getCursorPos()[2])
+        else
+            monitor.setTextColor(CCcolorsRGB[secondColor + 1])
+            for i = 1, secondColorCount do
+                monitor.write("O")
             end
-            loops = loops + 1
         end
-    else
-        print("done!")
-        sleep(1000)
-    end
+
+        if i % width * height then
+            monitor.setCursorPos(1, 1)
+            sleep(0.5)
+        end
 end
+file.close()

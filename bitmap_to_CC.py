@@ -2,97 +2,94 @@ import os
 import math
 import cv2
 from PIL import Image
+from bitstring import BitArray
 
 videoPath = r"C:\Users\tyler\Downloads\data.mp4"
+CCcolorsRGB = [
+    (240, 240, 240), (242, 178, 51), (229, 127, 216), (153, 178, 242), (222, 222, 108), 
+    (127, 204, 25), (242, 178, 204), (76, 76, 76), (153, 153, 153), (76, 153, 178), 
+    (178, 102, 229), (51, 102, 204), (127, 102, 76), (87, 166, 78), (204, 76, 76)
+]
+file = []
+width, height = 164, 81
+lastFrame = None
 cap = cv2.VideoCapture(videoPath)
+framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+compressedFile = BitArray()
+print("Total frames:", framesInVideo)
 
-def mp4FrameToBmp(videoPath, frame_number, output_bmp_path):
-    global cap
-    
+def mp4FrameToBmp(frame_number, width, height):
+    cap.set(cv2.CAP_PROP_POS_FRAMES, frame_number)
     success, image_array = cap.read()
-    
-    if success:
-        # OpenCV uses BGR color format, so we convert it to RGB for Pillow
-        image_rgb = cv2.cvtColor(image_array, cv2.COLOR_BGR2RGB)
-        
-        # Convert the NumPy array to a Pillow Image
-        pil_img = Image.fromarray(image_rgb)
-        
-        # Save the image as a BMP file
-        pil_img.save(output_bmp_path, format="BMP")
-        print(f"Frame {frame_number} successfully saved to {output_bmp_path}")
-    else:
+
+    if not success:
         print(f"Error: Could not read frame {frame_number}")
+        return None
+
+    image_rgb = cv2.cvtColor(image_array, cv2.COLOR_BGR2RGB)
+    pil_img = Image.fromarray(image_rgb)
+    pil_img = pil_img.resize(
+        (width, height),
+        Image.Resampling.NEAREST
+    )
+
+    print(f"Frame {frame_number} successfully read")
+    return pil_img
+
+def intToBits(number: int, length: int) -> str:
+    return f"0b{number:0{length}b}" 
+
 
 if not cap.isOpened():
     print(f"Error: Could not open video file {videoPath}")
 
-# Get the total frame count from metadata
-# CAP_PROP_FRAME_COUNT returns a float, so we cast it to an int
-framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-print("Total frames:", framesInVideo)
-
-# Release the file resource
-
-    
-CCcolorsRGB = [
-    (240, 240, 240), (242, 178, 51), (229, 127, 216), (153, 178, 242), (222, 222, 108), 
-    (127, 204, 25), (242, 178, 204), (76, 76, 76), (153, 153, 153), (76, 153, 178), 
-    (178, 102, 229), (51, 102, 204), (127, 102, 76), (87, 166, 78), (204, 76, 76), (17, 17, 17)
-]
-file = ""
-framePath = r"C:\Users\tyler\Downloads\data.bmp"
-videoPath = r"C:\Users\tyler\Downloads\data.mp4"
-
-width, height = 164, 81
-frame = Image.open(framePath)
-frame = frame.convert("RGB")
-frame = frame.resize((width, height), Image.Resampling.NEAREST)
-lastFrame = None
-file += str(width) + ", " + str(height) + "\n"
-
 for frame_number in range(math.floor(framesInVideo / 15)):
-    mp4FrameToBmp(videoPath, frame_number * 15, framePath)
-    frame = Image.open(framePath)
-    frame = frame.convert("RGB")
-    frame = frame.resize((width, height), Image.Resampling.NEAREST)
-    file += "["
-
+    file = []
+    frame = mp4FrameToBmp(frame_number * 15, width, height)
 
     repeatCounter = 0
-    lastColorIndex = -1
-    for x in range(frame.width):
-        for y in range(frame.height):
+    lastColorIndex = 0
+    for x in range(width):
+        for y in range(height):
             r, g, b = frame.getpixel((x, y))
             if lastFrame is not None:
                 lastR, lastG, lastB = lastFrame.getpixel((x, y))
                 last_frame_color_index = min( range(len(CCcolorsRGB)), key=lambda i: (CCcolorsRGB[i][0] - lastR) ** 2 + (CCcolorsRGB[i][1] - lastG) ** 2 + (CCcolorsRGB[i][2] - lastB) ** 2)
+                last_frame_color_index += 1
                 if closest_color_index == last_frame_color_index:
-                    closest_color_index = -1
+                    closest_color_index = 0
             closest_color_index = min(range(len(CCcolorsRGB)), key=lambda i: (CCcolorsRGB[i][0] - r) ** 2 + (CCcolorsRGB[i][1] - g) ** 2 + (CCcolorsRGB[i][2] - b) ** 2)
+            closest_color_index += 1
 
-            if closest_color_index == lastColorIndex:
+            if closest_color_index == lastColorIndex and repeatCounter != 255:
                 repeatCounter += 1
             else:
-                if lastColorIndex != -1:
-                    file += str(lastColorIndex) + ":" + str(repeatCounter) + ", "
-                else:
-                    file += "-1:" + str(repeatCounter) + ", "
-
+                file.append((lastColorIndex, repeatCounter))
                 lastColorIndex = closest_color_index
                 repeatCounter = 1
 
-    if lastColorIndex != -1:
-        file += str(lastColorIndex) + ":" + str(repeatCounter)
+    if lastColorIndex != 0:
+        file.append((lastColorIndex, repeatCounter))
 
-    file += "], "
+    temp = []
+    for i in range(math.floor(len(file) / 2)):
+        temp.append(((file[i * 2][0], file[(i * 2) - 1][0]), (file[i * 2][1], file[(i * 2) - 1][1])))
+
+    file = temp.copy()
+
+    # turn our data into bits
+    for pair in file:
+        compressedFile.append(intToBits(pair[0][0], 4))
+        compressedFile.append(intToBits(pair[0][1], 4))
+        compressedFile.append(intToBits(pair[1][0], 8))
+        compressedFile.append(intToBits(pair[1][1], 8))
 
     lastFrame = frame.copy()
 
 output_path = r"C:\Users\tyler\Downloads\data.CCimg"
 
 # Open the file and write the contents
-with open(output_path, "w", encoding="utf-8") as f:
-    f.write(file)
+with open(output_path, "wb") as f:
+    f.write(compressedFile.tobytes())
 
 cap.release()
