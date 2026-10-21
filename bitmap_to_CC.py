@@ -1,4 +1,3 @@
-import os
 import math
 import cv2
 from PIL import Image
@@ -16,7 +15,6 @@ lastFrame = None
 cap = cv2.VideoCapture(videoPath)
 framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 compressedFile = BitArray()
-print("Total frames:", framesInVideo)
 
 def mp4FrameToBmp(frame_number, width, height):
     cap.set(cv2.CAP_PROP_POS_FRAMES, frame_number)
@@ -33,12 +31,14 @@ def mp4FrameToBmp(frame_number, width, height):
         Image.Resampling.NEAREST
     )
 
-    print(f"Frame {frame_number} successfully read")
     return pil_img
 
 def intToBits(number: int, length: int) -> str:
     return f"0b{number:0{length}b}" 
 
+
+print("Total frames:", framesInVideo)
+print() # last print will be removed
 
 if not cap.isOpened():
     print(f"Error: Could not open video file {videoPath}")
@@ -85,8 +85,13 @@ for frame_number in range(math.floor(framesInVideo / 15)):
         compressedFile.append(intToBits(pair[1][1], 8))
 
     lastFrame = frame.copy()
+    print("\033[F\033[K", end="") # remove last line
+    print(f"{round(frame_number * 15 / framesInVideo * 100)}%")
 
 output_path = r"C:\Users\tyler\Downloads\data.CCimg"
+
+print("\033[F\033[K", end="")
+print("100%") 
 
 # Open the file and write the contents
 with open(output_path, "wb") as f:
