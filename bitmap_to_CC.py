@@ -1,9 +1,11 @@
 import math
 import cv2
 from PIL import Image
+from frame import Frame
 from bitstring import BitArray
 
 videoPath = r"video/data.mp4"
+output_path = r"video/data.ccimg"
 CCcolorsRGB = [
     (240, 240, 240), (242, 178, 51), (229, 127, 216), (153, 178, 242), (222, 222, 108), 
     (127, 204, 25), (242, 178, 204), (76, 76, 76), (153, 153, 153), (76, 153, 178), 
@@ -11,7 +13,9 @@ CCcolorsRGB = [
 ]
 file = []
 width, height = 164, 81
-lastFrame = None
+FPS = 15
+
+lastFrame = Frame(width, height)
 cap = cv2.VideoCapture(videoPath)
 framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 compressedFile = BitArray()
@@ -43,42 +47,27 @@ print() # last print will be removed
 if not cap.isOpened():
     print(f"Error: Could not open video file {videoPath}")
 
-for frame_number in range(math.floor(framesInVideo / 15)):
-    file = []
-    frame = mp4FrameToBmp(frame_number * 15, width, height)
+for frame_number in range(math.floor(framesInVideo / FPS)):
+    file = Frame(width, height)
+    frame = mp4FrameToBmp(frame_number * FPS, width, height)
 
-    repeatCounter = 0
-    lastColorIndex = 0
+    lastColor = (0, 0, 0)
+    count = 1
     for x in range(width):
         for y in range(height):
-            r, g, b = frame.getpixel((x, y))
-            if lastFrame is not None:
-                lastR, lastG, lastB = lastFrame.getpixel((x, y))
-                last_frame_color_index = min( range(len(CCcolorsRGB)), key=lambda i: (CCcolorsRGB[i][0] - lastR) ** 2 + (CCcolorsRGB[i][1] - lastG) ** 2 + (CCcolorsRGB[i][2] - lastB) ** 2)
-                last_frame_color_index += 1
-                if closest_color_index == last_frame_color_index:
-                    closest_color_index = 0
-            closest_color_index = min(range(len(CCcolorsRGB)), key=lambda i: (CCcolorsRGB[i][0] - r) ** 2 + (CCcolorsRGB[i][1] - g) ** 2 + (CCcolorsRGB[i][2] - b) ** 2)
-            closest_color_index += 1
-
-            if closest_color_index == lastColorIndex and repeatCounter != 255:
-                repeatCounter += 1
+            color = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, frame.getpixel((x, y)))))
+            if lastColor and color != lastColor or count == 254:
+                lastColor = color
+                if lastFrame:
+                    pass # TODO: add delta frame thing using lastFrame
+                file.addPair(color, count)
+                count = 1
             else:
-                file.append((lastColorIndex, repeatCounter))
-                lastColorIndex = closest_color_index
-                repeatCounter = 1
-
-    if lastColorIndex != 0:
-        file.append((lastColorIndex, repeatCounter))
-
-    temp = []
-    for i in range(math.floor(len(file) / 2)):
-        temp.append(((file[i * 2][0], file[(i * 2) - 1][0]), (file[i * 2][1], file[(i * 2) - 1][1])))
-
-    file = temp.copy()
+                count =+ 1
+            
 
     # turn our data into bits
-    for pair in file:
+    for pair in file.getData():
         compressedFile.append(intToBits(pair[0][0], 4))
         compressedFile.append(intToBits(pair[0][1], 4))
         compressedFile.append(intToBits(pair[1][0], 8))
@@ -86,12 +75,10 @@ for frame_number in range(math.floor(framesInVideo / 15)):
 
     lastFrame = frame.copy()
     print("\033[F\033[K", end="") # remove last line
-    print(f"{round(frame_number * 15 / framesInVideo * 100)}%")
-
-output_path = r"video/data.ccimg"
+    print(f"{round(frame_number * FPS / framesInVideo * 100)}%")
 
 print("\033[F\033[K", end="")
-print("100%") 
+print("100%")
 
 # Open the file and write the contents
 with open(output_path, "wb") as f:
