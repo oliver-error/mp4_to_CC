@@ -3,7 +3,7 @@ import cv2
 from PIL import Image
 from bitstring import BitArray
 
-videoPath = r"C:\Users\tyler\Downloads\data.mp4"
+videoPath = r"video/data.mp4"
 CCcolorsRGB = [
     (240, 240, 240), (242, 178, 51), (229, 127, 216), (153, 178, 242), (222, 222, 108), 
     (127, 204, 25), (242, 178, 204), (76, 76, 76), (153, 153, 153), (76, 153, 178), 
@@ -88,7 +88,7 @@ for frame_number in range(math.floor(framesInVideo / 15)):
     print("\033[F\033[K", end="") # remove last line
     print(f"{round(frame_number * 15 / framesInVideo * 100)}%")
 
-output_path = r""
+output_path = r"video/data.ccimg"
 
 print("\033[F\033[K", end="")
 print("100%") 

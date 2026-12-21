@@ -28,11 +28,12 @@ if file then
         local firstColor = highNybble
         local secondColor = lowNybble
 
-        local firstColorCount = tonumber(byte2, 2)
+        local firstColorCount = byte2
         local secondColorCount = tonumber(byte3, 2)
 
         if firstColor == 0 then
-            monitor.setCursorPos(monitor.getCursorPos()[1] + 1, monitor.getCursorPos()[2])
+            local x, y = monitor.getCursorPos()
+            monitor.setCursorPos(x + 1, y)
         else
             monitor.setTextColor(CCcolorsRGB[firstColor + 1])
             for i = 1, firstColorCount do
@@ -48,6 +49,8 @@ if file then
                 monitor.write("O")
             end
         end
+
+    end
 
         if i % width * height then
             monitor.setCursorPos(1, 1)
