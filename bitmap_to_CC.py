@@ -88,7 +88,7 @@ for frame_number in range(math.floor(framesInVideo / 15)):
     print("\033[F\033[K", end="") # remove last line
     print(f"{round(frame_number * 15 / framesInVideo * 100)}%")
 
-output_path = r"C:\Users\tyler\Downloads\data.CCimg"
+output_path = r""
 
 print("\033[F\033[K", end="")
 print("100%") 
