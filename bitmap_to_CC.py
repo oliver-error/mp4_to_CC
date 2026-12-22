@@ -8,14 +8,14 @@ videoPath = r"video/data.mp4"
 output_path = r"video/data.ccimg"
 CCcolorsRGB = [
     (240, 240, 240), (242, 178, 51), (229, 127, 216), (153, 178, 242), (222, 222, 108), 
-    (127, 204, 25), (242, 178, 204), (76, 76, 76), (153, 153, 153), (76, 153, 178), 
+    (127, 204, 25), (242, 178, 204), (76, 76, 76), (76, 153, 178), 
     (178, 102, 229), (51, 102, 204), (127, 102, 76), (87, 166, 78), (204, 76, 76)
 ]
 file = []
 width, height = 164, 81
 FPS = 15
 
-lastFrame = Frame(width, height)
+lastFrame = None
 cap = cv2.VideoCapture(videoPath)
 framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 compressedFile = BitArray()
@@ -55,11 +55,13 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
     count = 1
     for x in range(width):
         for y in range(height):
-            color = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, frame.getpixel((x, y)))))
+            color = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, frame.getpixel((x, y))))) + 1
             if lastColor and color != lastColor or count == 254:
                 lastColor = color
                 if lastFrame:
-                    pass # TODO: add delta frame thing using lastFrame
+                    lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y)))))
+                    if lastFrameColor == color:
+                        color = 0
                 file.addPair(color, count)
                 count = 1
             else:
