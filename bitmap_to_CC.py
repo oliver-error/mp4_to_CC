@@ -8,7 +8,7 @@ videoPath = r"video/data.mp4"
 output_path = r"video/data.ccimg"
 CCcolorsRGB = [
     (240, 240, 240), (242, 178, 51), (229, 127, 216), (153, 178, 242), (222, 222, 108), 
-    (127, 204, 25), (242, 178, 204), (76, 76, 76), (76, 153, 178), 
+    (127, 204, 25), (242, 178, 204), (153, 153, 153), (76, 76, 76), (76, 153, 178), 
     (178, 102, 229), (51, 102, 204), (127, 102, 76), (87, 166, 78), (204, 76, 76)
 ]
 file = []
@@ -51,12 +51,12 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
     file = Frame(width, height)
     frame = mp4FrameToBmp(frame_number * FPS, width, height)
 
-    lastColor = (0, 0, 0)
+    lastColor = None
     count = 1
     for x in range(width):
         for y in range(height):
             color = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, frame.getpixel((x, y))))) + 1
-            if lastColor and color != lastColor or count == 254:
+            if lastColor and color != lastColor or count == 255:
                 lastColor = color
                 if lastFrame:
                     lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y)))))
@@ -65,7 +65,7 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
                 file.addPair(color, count)
                 count = 1
             else:
-                count =+ 1
+                count += 1
             
 
     # turn our data into bits

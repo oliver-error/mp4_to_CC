@@ -3,11 +3,11 @@ local path = "data.CCimg"
 
 local CCcolorsRGB = {
     colors.white, colors.orange, colors.magenta, colors.lightBlue, colors.yellow,
-    colors.lime, colors.pink, colors.lightGray, colors.cyan,
-    colors.purple, colors.blue, colors.brown, colors.green, colors.red, colors.black
+    colors.lime, colors.pink, colors.grey, colors.lightGray, colors.cyan,
+    colors.purple, colors.blue, colors.brown, colors.green, colors.red
 }
 local width, height = monitor.getSize()
-local file = assert(fs.open("data.bin", "rb"))
+local file = assert(fs.open(path, "rb"))
 
 while true do
     local chunk = file.read(3)
@@ -19,7 +19,7 @@ while true do
     local color1 = bit32.rshift(colorByte, 4)
     local color2  = bit32.band(colorByte, 0x0F)
 
-    print(colorByte, color1Count, color2Count)
+    print(color1, color2, color1Count, color2Count)
 end
 
 file.close()
