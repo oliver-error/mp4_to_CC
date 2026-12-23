@@ -8,4 +8,7 @@ class Frame:
         self.data.append([color, frequency])
 
     def getData(self):
-        return [[list(pair) for pair in zip(*(row[:2] for row in self.data))]] # [[a, b, c], [a, b, c], ] -> [[[a, a], [b, b]], ]
+        return [
+            [list(x) for x in zip(*self.data[i:i+2])]
+            for i in range(0, len(self.data), 2)
+        ] # [[a, b], [a, b], ] -> [[[a, a], [b, b]], ]

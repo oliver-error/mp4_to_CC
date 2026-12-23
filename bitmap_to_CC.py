@@ -15,6 +15,8 @@ file = []
 width, height = 164, 81
 FPS = 15
 
+iterations = 0
+
 lastFrame = None
 cap = cv2.VideoCapture(videoPath)
 framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -56,30 +58,38 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
     count = 1
     for x in range(width):
         for y in range(height):
+            iterations += 1
             color = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, frame.getpixel((x, y))))) + 1
-            if not lastColor or color != lastColor or count == 255:
+            if not lastColor:
                 lastColor = color
+            elif color != lastColor or count == 255:
                 if lastFrame:
-                    lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y)))))
+                    lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y))))) + 1
                     if lastFrameColor == color:
-                        color = 0
-                file.addPair(color, count)
+                        lastColor = 0
+                file.addPair(lastColor, count)
                 count = 1
+                lastColor = color
             else:
                 count += 1
                 
     if lastFrame:
-        lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y)))))
+        lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y))))) + 1
         if lastFrameColor == color:
             color = 0
     file.addPair(color, count)
-
     # turn our data into bits
     for pair in file.getData():
-        compressedFile.append(intToBits(pair[0][0], 4))
-        compressedFile.append(intToBits(pair[0][1], 4))
-        compressedFile.append(intToBits(pair[1][0], 8))
-        compressedFile.append(intToBits(pair[1][1], 8))
+        if (len(pair[0]) == 1):
+            compressedFile.append(intToBits(pair[0][0], 4))
+            compressedFile.append(intToBits(0, 4))
+            compressedFile.append(intToBits(pair[1][0], 8))
+            compressedFile.append(intToBits(0, 8))
+        else:
+            compressedFile.append(intToBits(pair[0][0], 4))
+            compressedFile.append(intToBits(pair[0][1], 4))
+            compressedFile.append(intToBits(pair[1][0], 8))
+            compressedFile.append(intToBits(pair[1][1], 8))
 
     if (len(compressedFile) >= 4_000_000):
         files.append(compressedFile)
