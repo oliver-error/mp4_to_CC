@@ -57,7 +57,7 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
     for x in range(width):
         for y in range(height):
             color = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, frame.getpixel((x, y))))) + 1
-            if lastColor and color != lastColor or count == 255:
+            if not lastColor or color != lastColor or count == 255:
                 lastColor = color
                 if lastFrame:
                     lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y)))))
@@ -67,7 +67,12 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
                 count = 1
             else:
                 count += 1
-            
+                
+    if lastFrame:
+        lastFrameColor = CCcolorsRGB.index(min(CCcolorsRGB, key=lambda c: math.dist(c, lastFrame.getpixel((x, y)))))
+        if lastFrameColor == color:
+            color = 0
+    file.addPair(color, count)
 
     # turn our data into bits
     for pair in file.getData():
