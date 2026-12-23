@@ -1,5 +1,5 @@
 local monitor = peripheral.wrap("top")
-local path = "data.CCimg"
+local path = "data_0.CCimg"
 
 local CCcolorsRGB = {
     colors.white, colors.orange, colors.magenta, colors.lightBlue, colors.yellow,

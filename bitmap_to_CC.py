@@ -19,6 +19,7 @@ lastFrame = None
 cap = cv2.VideoCapture(videoPath)
 framesInVideo = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 compressedFile = BitArray()
+files = []
 
 def mp4FrameToBmp(frame_number, width, height):
     cap.set(cv2.CAP_PROP_POS_FRAMES, frame_number)
@@ -48,7 +49,7 @@ if not cap.isOpened():
     print(f"Error: Could not open video file {videoPath}")
 
 for frame_number in range(math.floor(framesInVideo / FPS)):
-    file = Frame(width, height)
+    file = Frame()
     frame = mp4FrameToBmp(frame_number * FPS, width, height)
 
     lastColor = None
@@ -75,6 +76,10 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
         compressedFile.append(intToBits(pair[1][0], 8))
         compressedFile.append(intToBits(pair[1][1], 8))
 
+    if (len(compressedFile) >= 4_000_000):
+        files.append(compressedFile)
+        compressedFile = BitArray()
+
     lastFrame = frame.copy()
     print("\033[F\033[K", end="") # remove last line
     print(f"{round(frame_number * FPS / framesInVideo * 100)}%")
@@ -82,8 +87,11 @@ for frame_number in range(math.floor(framesInVideo / FPS)):
 print("\033[F\033[K", end="")
 print("100%")
 
+files.append(compressedFile)
+
 # Open the file and write the contents
-with open(output_path, "wb") as f:
-    f.write(compressedFile.tobytes())
+for index, file in enumerate(files):
+    with open(f"video/data_{index}.ccimg", "wb") as f:
+        f.write(file.tobytes())
 
 cap.release()
